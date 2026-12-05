@@ -47,6 +47,14 @@ const requiredSections = canonicalSections.filter(
   (section) => !["Continuity Tail", "Topics", "Relation Hints", "Session Provenance"].includes(section),
 );
 
+const structuredSectionPlaceholders = {
+  Decisions: "No separate decisions captured beyond Current Focus.",
+  Findings: "No separate findings captured beyond Current Focus.",
+  "Tests And Verification": "No separate verification captured for this artifact.",
+  "Open Loops": "No separate open loops captured beyond Next Actions.",
+  "Memory Candidates": "No explicit memory candidates captured. Do not treat absent candidates as proof there was nothing to learn.",
+};
+
 const hookEvents = ["SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolBatch", "PreCompact", "PostCompact", "Stop"] as const;
 const managedStart = "<!-- agent-crystallize:context-persistence:start -->";
 const managedEnd = "<!-- agent-crystallize:context-persistence:end -->";
@@ -1952,15 +1960,16 @@ function validateCrystalFile(repo: string, absolutePath: string): ValidationResu
   const currentFocus = extractSection(markdown, "Current Focus") ?? "";
   if (isTodoOnly(currentFocus)) errors.push("Current Focus is empty or TODO-only");
 
-  for (const section of ["Decisions", "Findings", "Tests And Verification", "Open Loops"]) {
+  for (const [section, placeholder] of Object.entries(structuredSectionPlaceholders)) {
     const body = extractSection(markdown, section) ?? "";
     if (isTodoOnly(body)) warnings.push(`${section} is TODO-only`);
+    else if (normalizeSectionContent(body) === normalizeSectionContent(placeholder)) {
+      warnings.push(`${section} is placeholder-only; capture relevant details or explicitly record reviewed absence`);
+    }
   }
   if (!hasSection(markdown, "Session Provenance")) {
     warnings.push("Session Provenance is missing; newer crystals should include safe session/source pointers when available");
   }
-  const memoryCandidates = extractSection(markdown, "Memory Candidates") ?? "";
-  if (isTodoOnly(memoryCandidates)) warnings.push("Memory Candidates is TODO-only");
 
   const resumePrompt = extractSection(markdown, "Resume Prompt") ?? "";
   if (!resumePrompt.includes(path) && !resumePrompt.includes(basename(path))) {
@@ -2152,13 +2161,16 @@ function hasSection(markdown: string, heading: string) {
   return new RegExp(`^## ${escaped}\\s*$`, "m").test(markdown);
 }
 
-function isTodoOnly(value: string) {
-  const normalized = value
-    .replace(/```[\s\S]*?```/g, "")
+function normalizeSectionContent(value: string) {
+  return value
     .replace(/^[-*\d.]+\s*/gm, "")
     .replace(/\s+/g, " ")
     .trim()
     .toLowerCase();
+}
+
+function isTodoOnly(value: string) {
+  const normalized = normalizeSectionContent(value.replace(/```[\s\S]*?```/g, ""));
   return normalized.length === 0 || normalized.startsWith("todo:");
 }
 
@@ -2261,11 +2273,11 @@ ${renderSessionProvenance(input.structured.provenance, input.surface)}
 
 ## Decisions
 
-${renderBullets(input.structured.decisions, "No separate decisions captured beyond Current Focus.")}
+${renderBullets(input.structured.decisions, structuredSectionPlaceholders.Decisions)}
 
 ## Findings
 
-${renderBullets(input.structured.findings, "No separate findings captured beyond Current Focus.")}
+${renderBullets(input.structured.findings, structuredSectionPlaceholders.Findings)}
 
 ## Reality Checks
 
@@ -2303,15 +2315,15 @@ ${renderBullets(input.structured.evidence, "(none provided)")}
 
 ## Tests And Verification
 
-${renderBullets(input.structured.tests, "No separate verification captured for this artifact.")}
+${renderBullets(input.structured.tests, structuredSectionPlaceholders["Tests And Verification"])}
 
 ## Open Loops
 
-${renderBullets(input.structured.openLoops, "No separate open loops captured beyond Next Actions.")}
+${renderBullets(input.structured.openLoops, structuredSectionPlaceholders["Open Loops"])}
 
 ## Memory Candidates
 
-${renderBullets(input.structured.memoryCandidates, "No explicit memory candidates captured. Do not treat absent candidates as proof there was nothing to learn.")}
+${renderBullets(input.structured.memoryCandidates, structuredSectionPlaceholders["Memory Candidates"])}
 
 ## Next Actions
 

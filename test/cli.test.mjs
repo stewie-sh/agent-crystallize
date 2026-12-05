@@ -27,6 +27,42 @@ function git(repo, args) {
   return result.stdout.trim();
 }
 
+test("generated placeholders warn without invalidating capture or explicit reviewed absence", () => {
+  const sections = ["Decisions", "Findings", "Tests And Verification", "Open Loops", "Memory Candidates"];
+  for (const command of ["now", "checkpoint"]) {
+    const repo = mkdtempSync(join(tmpdir(), "crystal-placeholder-"));
+    const artifact = json(run([command, "--repo", repo, "--body", "Summary without structured flags."]));
+    const original = readFileSync(artifact.path, "utf8");
+    const args = ["validate", "--repo", repo, "--files", artifact.relativePath];
+    const normal = json(run(args));
+    assert.equal(normal.errorCount, 0);
+    assert.equal(normal.warningCount, 5);
+    for (const section of sections) {
+      assert.ok(normal.files[0].warnings.some(warning => warning.startsWith(`${section} is placeholder-only`)));
+    }
+    const strict = run([...args, "--fail-on-warnings"]);
+    assert.equal(strict.status, 1);
+    assert.equal(readFileSync(artifact.path, "utf8"), original);
+
+    let reviewed = original;
+    for (const section of sections) {
+      const start = reviewed.indexOf(`## ${section}\n`) + `## ${section}\n`.length;
+      const end = reviewed.indexOf("\n## ", start);
+      reviewed = reviewed.slice(0, start) + "\n- Reviewed: no additional items apply to this checkpoint.\n" + reviewed.slice(end);
+    }
+    writeFileSync(artifact.path, reviewed);
+    assert.equal(json(run([...args, "--fail-on-warnings"])).warningCount, 0);
+
+    // Default filler beside real content must not make a populated section empty.
+    const mixed = original.replace("No separate decisions captured beyond Current Focus.",
+      "No separate decisions captured beyond Current Focus.\n- Keep the existing interface.");
+    writeFileSync(artifact.path, mixed);
+    const mixedValidation = json(run(args));
+    assert.equal(mixedValidation.warningCount, 4);
+    assert.ok(mixedValidation.files[0].warnings.every(warning => !warning.startsWith("Decisions ")));
+  }
+});
+
 function gitPath(repo, args) {
   const path = git(repo, args);
   return isAbsolute(path) ? path : resolve(repo, path);

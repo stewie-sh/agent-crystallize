@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Warn when structured crystal sections contain only generated placeholders,
+  including Memory Candidates. Summary-only capture and existing artifact formats
+  remain supported; strict validation now rejects those quality warnings. Explicit
+  reviewed absence remains valid. Reported by @blue-az in issue #5.
+
 ## 0.1.18 - 2026-09-13
 
 - Add opt-in verified transcript line-range pointers with selected-byte SHA-256,

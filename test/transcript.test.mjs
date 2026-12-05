@@ -55,7 +55,12 @@ test('invalid, missing, remote and oversized selections fail without inventing a
 test('checkpoint records verified range without raw text; read-only verification rejects changed source', () => {
   const { repo, path } = fixture('header\nPRIVATE_FIXTURE_NOT_FOR_CRYSTAL\nlast\n');
   const args = ['--transcript-uri', path, '--transcript-lines', '2-2'];
-  const result = run(['checkpoint', '--repo', repo, '--body', 'Reviewed decision', ...args], repo);
+  const result = run(['checkpoint', '--repo', repo, '--body', 'Reviewed decision',
+    '--decision', 'Preserve the verified source pointer without raw text.',
+    '--finding', 'The selected source range is available.',
+    '--test', 'Source fixture inspected before capture.',
+    '--open-loop', 'Recheck the hash before relying on the source.',
+    '--memory-candidate', 'Reviewed: no reusable memory candidate for this fixture.', ...args], repo);
   assert.equal(result.status, 0, result.stderr);
   const artifact = JSON.parse(result.stdout);
   const body = readFileSync(artifact.path, 'utf8');
