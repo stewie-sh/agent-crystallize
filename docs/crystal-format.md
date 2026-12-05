@@ -304,10 +304,19 @@ Warnings include:
 
 - TODO-only Decisions, Findings, Tests And Verification, Open Loops, or Memory
   Candidates;
+- sections containing only the generator's default placeholder text, including
+  Memory Candidates (not having captured candidates is not a reviewed conclusion);
 - missing Session Provenance in older crystals;
 - Resume Prompt that does not reference the artifact path or filename.
 
 Use `--fail-on-warnings` when validating public examples or release fixtures.
+
+Summary-only capture remains supported, but its unfilled structured sections
+produce warnings and fail strict validation. This also applies to older artifacts;
+validation never rewrites them. Add relevant details or explicitly record that a
+section was reviewed and has no applicable items. Do not invent decisions,
+verification results, or lessons just to pass validation. These checks detect
+known filler, not factual accuracy or completeness.
 
 Use repeatable `--files` to validate a clean subset instead of every historical
 artifact under `.agent-crystals/`:
